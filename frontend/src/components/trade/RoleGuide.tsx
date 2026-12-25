@@ -1,33 +1,42 @@
-import React from "react";
+"use client";
 
-const ROLES = [
-  {
-    name: "Buyer",
-    summary: "Pays into escrow and confirms delivery before funds are released.",
-  },
-  {
-    name: "Seller",
-    summary: "Delivers the agreed goods and receives funds once the trade is confirmed.",
-  },
-  {
-    name: "Driver",
-    summary: "Moves goods between parties and records the handover manifest.",
-  },
-  {
-    name: "Mediator",
-    summary: "Reviews disputes between buyer and seller and issues a binding resolution.",
-  },
-];
+import React from "react";
+import { useLocale } from "@/hooks/useLocale";
 
 export function RoleGuide() {
+  const { t } = useLocale();
+
+  const roles = [
+    {
+      key: "buyer",
+      name: t("trade.role.buyer"),
+      summary: t("trade.roles.buyerSummary"),
+    },
+    {
+      key: "seller",
+      name: t("trade.role.seller"),
+      summary: t("trade.roles.sellerSummary"),
+    },
+    {
+      key: "driver",
+      name: t("trade.role.driver"),
+      summary: t("trade.roles.driverSummary"),
+    },
+    {
+      key: "mediator",
+      name: t("trade.role.mediator"),
+      summary: t("trade.roles.mediatorSummary"),
+    },
+  ];
+
   return (
     <section aria-labelledby="role-guide-heading" className="mb-6 rounded-lg border border-border-default p-4">
       <h2 id="role-guide-heading" className="text-base font-semibold mb-3">
-        Who does what in this trade
+        {t("trade.roles.heading")}
       </h2>
       <dl className="grid gap-3 sm:grid-cols-2">
-        {ROLES.map((role) => (
-          <div key={role.name}>
+        {roles.map((role) => (
+          <div key={role.key}>
             <dt className="text-sm font-medium">{role.name}</dt>
             <dd className="text-sm text-text-secondary">{role.summary}</dd>
           </div>

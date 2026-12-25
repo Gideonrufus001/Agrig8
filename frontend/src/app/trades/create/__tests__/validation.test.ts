@@ -109,4 +109,3 @@ describe("validateStep1 — buyer address (issue #32)", () => {
     expect(errors.buyerAddress).toMatch(/different/i);
   });
 });
-});

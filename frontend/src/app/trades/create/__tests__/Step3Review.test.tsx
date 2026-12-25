@@ -346,7 +346,7 @@ describe('Step3Review', () => {
 
         it('should display authentication error when not authenticated', async () => {
             // Mutate mutable mock object to unauthenticated state
-            mockUseAuth.token = null;
+            (mockUseAuth as { token: string | null }).token = null;
             mockUseAuth.isAuthenticated = false;
             mockUseAuth.isWalletConnected = false;
 

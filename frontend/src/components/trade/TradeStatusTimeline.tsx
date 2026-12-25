@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { t } from "@/lib/i18n";
+import { useLocale } from "@/hooks/useLocale";
 
 export type EscrowStageStatus = "completed" | "current" | "pending";
 
@@ -18,44 +20,46 @@ export interface TradeStatusTimelineProps {
   className?: string;
 }
 
-const ESCROW_STAGES: Omit<EscrowStage, "status">[] = [
+const ESCROW_STAGES = [
   {
     id: "pending",
-    title: "Trade Created",
-    description: "The trade has been created and is awaiting funding from both parties.",
+    titleKey: "trade.statusTimeline.stagePendingTitle",
+    descriptionKey: "trade.statusTimeline.stagePendingBody",
   },
   {
     id: "funded",
-    title: "Escrow Funded",
-    description: "Funds have been deposited into the escrow contract and the trade is active.",
+    titleKey: "trade.statusTimeline.stageFundedTitle",
+    descriptionKey: "trade.statusTimeline.stageFundedBody",
   },
   {
     id: "in_transit",
-    title: "In Transit",
-    description: "Goods are being transported. The buyer will confirm delivery.",
+    titleKey: "trade.statusTimeline.stageInTransitTitle",
+    descriptionKey: "trade.statusTimeline.stageInTransitBody",
   },
   {
     id: "settled",
-    title: "Settled",
-    description: "Delivery confirmed and funds have been released to the seller.",
+    titleKey: "trade.statusTimeline.stageSettledTitle",
+    descriptionKey: "trade.statusTimeline.stageSettledBody",
   },
-];
+] as const;
 
 /** Returns the standard escrow stages with status derived from the given trade status. */
 export function deriveStagesFromTradeStatus(
   tradeStatus: "PENDING" | "IN TRANSIT" | "SETTLED" | "DISPUTED" | "DRAFT",
 ): EscrowStage[] {
   const statusOrder: Record<typeof tradeStatus, number> = {
-    DRAFT: -1,
+    DRAFT: 0,
     PENDING: 0,
     "IN TRANSIT": 1,
-    SETTLED: 3,
+    SETTLED: 4,
     DISPUTED: 2,
   };
   const currentIndex = statusOrder[tradeStatus] ?? 0;
 
   return ESCROW_STAGES.map((stage, i) => ({
-    ...stage,
+    id: stage.id,
+    title: t(stage.titleKey),
+    description: t(stage.descriptionKey),
     status:
       i < currentIndex
         ? "completed"
@@ -100,12 +104,6 @@ const NODE_CLASS: Record<EscrowStageStatus, string> = {
   pending: "bg-elevated text-text-muted border-border-default",
 };
 
-const STATUS_LABEL: Record<EscrowStageStatus, string> = {
-  completed: "Completed",
-  current: "Current stage",
-  pending: "Upcoming",
-};
-
 /**
  * Accessible escrow trade status timeline.
  *
@@ -115,11 +113,19 @@ const STATUS_LABEL: Record<EscrowStageStatus, string> = {
  */
 export function TradeStatusTimeline({
   stages,
-  label = "Trade status timeline",
+  label,
   className = "",
 }: TradeStatusTimelineProps) {
+  const { t: translate } = useLocale();
+  const statusLabels: Record<EscrowStageStatus, string> = {
+    completed: translate("trade.statusTimeline.completed"),
+    current: translate("trade.statusTimeline.current"),
+    pending: translate("trade.statusTimeline.upcoming"),
+  };
+  const resolvedLabel = label ?? translate("trade.statusTimeline.label");
+
   return (
-    <nav aria-label={label} className={className}>
+    <nav aria-label={resolvedLabel} className={className}>
       <ol role="list" className="flex flex-col gap-0">
         {stages.map((stage, index) => {
           const isLast = index === stages.length - 1;
@@ -159,14 +165,14 @@ export function TradeStatusTimeline({
                   >
                     {stage.title}
                     {/* Visually hidden status so colour is not the only cue */}
-                    <span className="sr-only"> — {STATUS_LABEL[stage.status]}</span>
+                    <span className="sr-only"> — {statusLabels[stage.status]}</span>
                   </p>
                   {isCurrent && (
                     <span
                       aria-hidden="true"
                       className="text-[10px] px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/20 font-semibold tracking-wide uppercase flex-shrink-0"
                     >
-                      Active
+                      {translate("trade.statusTimeline.active")}
                     </span>
                   )}
                 </div>

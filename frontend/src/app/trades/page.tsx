@@ -11,15 +11,19 @@ import { Button } from "@/components/ui/Button";
 import { NavButton } from "@/components/ui/Navigation";
 import { VirtualizedList } from "@/components/ui/VirtualizedList";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useLocale } from "@/hooks/useLocale";
+import { formatDate as formatIntlDate } from "@/lib/i18n";
+import { tradeStatusKey } from "@/lib/i18n/trade";
+import type { MessageKey } from "@/lib/i18n";
 
 type TradeStatus = "all" | "active" | "pending" | "completed" | "disputed";
 
-const FILTERS: { label: string; value: TradeStatus }[] = [
-  { label: "All", value: "all" },
-  { label: "Active", value: "active" },
-  { label: "Pending", value: "pending" },
-  { label: "Completed", value: "completed" },
-  { label: "Disputed", value: "disputed" },
+const FILTERS: { labelKey: MessageKey; value: TradeStatus }[] = [
+  { labelKey: "trade.page.filterAll", value: "all" },
+  { labelKey: "trade.status.active", value: "active" },
+  { labelKey: "trade.status.pending", value: "pending" },
+  { labelKey: "trade.status.completed", value: "completed" },
+  { labelKey: "trade.status.disputed", value: "disputed" },
 ];
 
 // Status chip tokens: text = status color, bg = status/10, border = status/20.
@@ -66,6 +70,7 @@ function TradesTableSkeleton() {
 }
 
 export default function TradesPage() {
+  const { t } = useLocale();
   const { token, isAuthenticated } = useAuth();
   const { trackApiFailure, trackFunnelStep } = useAnalytics();
   const { addToast } = useToast();
@@ -99,7 +104,7 @@ export default function TradesPage() {
         setTrades(response.items);
         setTotalPages(response.pagination.totalPages);
       } catch (err) {
-        let errorMessage = "Failed to load trades";
+        let errorMessage = t("trade.page.loadFailed");
         let status = 0;
 
         if (err instanceof ApiError) {
@@ -117,7 +122,7 @@ export default function TradesPage() {
     }
 
     fetchTrades();
-  }, [token, isAuthenticated, activeFilter, page, trackApiFailure, trackFunnelStep]);
+  }, [token, isAuthenticated, activeFilter, page, trackApiFailure, trackFunnelStep, t]);
 
   function handleFilter(value: TradeStatus) {
     setActiveFilter(value);
@@ -125,11 +130,12 @@ export default function TradesPage() {
   }
 
   function formatDate(dateString: string) {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
+    return formatIntlDate(dateString);
+  }
+
+  function statusLabel(status: string) {
+    const key = tradeStatusKey(status);
+    return key ? t(key) : status;
   }
 
   function formatAddress(address: string) {
@@ -149,40 +155,40 @@ export default function TradesPage() {
         <div className="hidden md:flex items-center gap-2 mr-2 border-r border-border-default pr-4">
           <button
             type="button"
-            onClick={() => addToast({ type: "success", title: "Success", message: "Trade completed successfully!" })}
+            onClick={() => addToast({ type: "success", title: t("trade.page.demoSuccess"), message: t("trade.page.demoSuccessMessage") })}
             className="px-3 py-1.5 rounded-md bg-status-success/10 border border-status-success/30 text-status-success text-xs font-medium hover:bg-status-success/20 transition-colors"
           >
-            Success
+            {t("trade.page.demoSuccess")}
           </button>
           <button
             type="button"
-            onClick={() => addToast({ type: "error", title: "Error", message: "Failed to complete trade." })}
+            onClick={() => addToast({ type: "error", title: t("trade.page.demoError"), message: t("trade.page.demoErrorMessage") })}
             className="px-3 py-1.5 rounded-md bg-status-danger/10 border border-status-danger/30 text-status-danger text-xs font-medium hover:bg-status-danger/20 transition-colors"
           >
-            Error
+            {t("trade.page.demoError")}
           </button>
           <button
             type="button"
-            onClick={() => addToast({ type: "warning", title: "Warning", message: "Trade is disputed." })}
+            onClick={() => addToast({ type: "warning", title: t("trade.page.demoWarning"), message: t("trade.page.demoWarningMessage") })}
             className="px-3 py-1.5 rounded-md bg-status-warning/10 border border-status-warning/30 text-status-warning text-xs font-medium hover:bg-status-warning/20 transition-colors"
           >
-            Warning
+            {t("trade.page.demoWarning")}
           </button>
           <button
             type="button"
-            onClick={() => addToast({ type: "info", title: "Info", message: "New message received." })}
+            onClick={() => addToast({ type: "info", title: t("trade.page.demoInfo"), message: t("trade.page.demoInfoMessage") })}
             className="px-3 py-1.5 rounded-md bg-status-info/10 border border-status-info/30 text-status-info text-xs font-medium hover:bg-status-info/20 transition-colors"
           >
-            Info
+            {t("trade.page.demoInfo")}
           </button>
         </div>
         <Link href="/trades/create">
-          <Button variant="primary">Create Trade</Button>
+          <Button variant="primary">{t("trade.page.createTrade")}</Button>
         </Link>
       </div>
 
       {/* Filter tabs */}
-      <div className="mb-6" role="tablist" aria-label="Trade filters">
+      <div className="mb-6" role="tablist" aria-label={t("trade.page.filtersAria")}>
         <div className="flex items-center gap-2">
           {FILTERS.map((filter) => {
             const isActive = activeFilter === filter.value;
@@ -196,7 +202,7 @@ export default function TradesPage() {
                 onClick={() => handleFilter(filter.value)}
                 isActive={isActive}
               >
-                {filter.label}
+                {t(filter.labelKey)}
               </NavButton>
             );
           })}
@@ -235,11 +241,13 @@ export default function TradesPage() {
                     />
                   </svg>
                 }
-                title="No trades yet"
-                description="Get started by creating your first trade to begin settling agricultural transactions securely on the blockchain."
+                title={t("trade.page.emptyTitle")}
+                description={t("trade.page.emptyDescription")}
                 action={
                   <Link href="/trades/create">
-                    <Button variant="primary" size="lg">Create Your First Trade</Button>
+                    <Button variant="primary" size="lg">
+                      {t("trade.page.emptyCta")}
+                    </Button>
                   </Link>
                 }
                 className="py-20"
@@ -252,11 +260,21 @@ export default function TradesPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-1">
-                      <th className="text-left px-4 py-3 text-text-muted font-medium">ID</th>
-                      <th className="text-left px-4 py-3 text-text-muted font-medium">Counterparty</th>
-                      <th className="text-left px-4 py-3 text-text-muted font-medium">Amount</th>
-                      <th className="text-left px-4 py-3 text-text-muted font-medium">Status</th>
-                      <th className="text-left px-4 py-3 text-text-muted font-medium">Created</th>
+                      <th className="text-left px-4 py-3 text-text-muted font-medium">
+                        {t("trade.page.tableId")}
+                      </th>
+                      <th className="text-left px-4 py-3 text-text-muted font-medium">
+                        {t("trade.page.tableCounterparty")}
+                      </th>
+                      <th className="text-left px-4 py-3 text-text-muted font-medium">
+                        {t("trade.page.tableAmount")}
+                      </th>
+                      <th className="text-left px-4 py-3 text-text-muted font-medium">
+                        {t("trade.page.tableStatus")}
+                      </th>
+                      <th className="text-left px-4 py-3 text-text-muted font-medium">
+                        {t("trade.page.tableCreated")}
+                      </th>
                     </tr>
                   </thead>
                 </table>
@@ -280,7 +298,7 @@ export default function TradesPage() {
                       <div className="text-text-primary">{trade.amountCngn} cNGN</div>
                       <div>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_STYLES[trade.status] ?? "text-text-muted"}`}>
-                          {trade.status}
+                          {statusLabel(trade.status)}
                         </span>
                       </div>
                       <div className="text-text-secondary">{formatDate(trade.createdAt)}</div>
@@ -300,15 +318,21 @@ export default function TradesPage() {
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <span className="text-gold font-mono text-sm">{trade.tradeId.slice(0, 12)}…</span>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize flex-shrink-0 ${STATUS_STYLES[trade.status] ?? "text-text-muted"}`}>
-                        {trade.status}
+                        {statusLabel(trade.status)}
                       </span>
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                      <dt className="text-text-muted">Counterparty</dt>
+                      <dt className="text-text-muted">
+                        {t("trade.page.tableCounterparty")}
+                      </dt>
                       <dd className="text-text-secondary font-mono truncate">{formatAddress(trade.sellerAddress)}</dd>
-                      <dt className="text-text-muted">Amount</dt>
+                      <dt className="text-text-muted">
+                        {t("trade.page.tableAmount")}
+                      </dt>
                       <dd className="text-text-primary">{trade.amountCngn} cNGN</dd>
-                      <dt className="text-text-muted">Created</dt>
+                      <dt className="text-text-muted">
+                        {t("trade.page.tableCreated")}
+                      </dt>
                       <dd className="text-text-secondary">{formatDate(trade.createdAt)}</dd>
                     </dl>
                   </Link>
@@ -321,7 +345,10 @@ export default function TradesPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 text-sm text-text-secondary">
               <span>
-                Page {page} of {totalPages}
+                {t("trade.page.pagination", {
+                  page,
+                  total: totalPages,
+                })}
               </span>
               <div className="flex gap-2">
                 <button
@@ -329,14 +356,14 @@ export default function TradesPage() {
                   disabled={page === 1}
                   className="px-3 py-1.5 rounded-md border border-border-default hover:border-border-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  Previous
+                  {t("trade.action.previous")}
                 </button>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
                   className="px-3 py-1.5 rounded-md border border-border-default hover:border-border-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  Next
+                  {t("trade.action.next")}
                 </button>
               </div>
             </div>

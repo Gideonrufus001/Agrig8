@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { signTransaction } from "@stellar/freighter-api";
 import { VideoUploadCard } from "@/components/ui/VideoUploadCard";
+import { useLocale } from "@/hooks/useLocale";
 
 export interface DisputeVerificationModalProps {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export function DisputeVerificationModal({
   disputeXdr,
   networkPassphrase = "Test SDF Network ; September 2015",
 }: DisputeVerificationModalProps) {
+  const { t } = useLocale();
   const [step, setStep] = useState<Step>("upload");
   const [ipfsHash, setIpfsHash] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
@@ -89,7 +91,9 @@ export function DisputeVerificationModal({
       });
 
       if (result.error) {
-        throw new Error(result.error.message ?? "Signing rejected");
+        throw new Error(
+          result.error.message ?? t("trade.dispute.signingRejected"),
+        );
       }
 
       // Submit signed XDR to Horizon
@@ -107,7 +111,7 @@ export function DisputeVerificationModal({
         const body = await submitRes.json().catch(() => ({}));
         throw new Error(
           body?.extras?.result_codes?.transaction ??
-            "Transaction submission failed",
+            t("trade.dispute.submitFailed"),
         );
       }
 
@@ -149,12 +153,12 @@ export function DisputeVerificationModal({
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
               <Dialog.Title className="text-lg font-semibold text-text-primary">
-                Delivery Verification
+                {t("trade.dispute.title")}
               </Dialog.Title>
               <Dialog.Close
                 onClick={onClose}
                 className="text-text-muted hover:text-text-primary transition-colors"
-                aria-label="Close"
+                aria-label={t("common.close")}
               >
                 <X className="w-5 h-5" />
               </Dialog.Close>
@@ -166,11 +170,15 @@ export function DisputeVerificationModal({
             >
               {/* Trade context */}
               <div className="bg-bg-elevated rounded-xl px-4 py-3 flex flex-col gap-1">
-                <p className="text-xs text-text-muted">Trade ID</p>
+                <p className="text-xs text-text-muted">
+                  {t("trade.dispute.tradeId")}
+                </p>
                 <p className="text-sm font-mono text-text-primary truncate">
                   {tradeId}
                 </p>
-                <p className="text-xs text-text-muted mt-1">Contract</p>
+                <p className="text-xs text-text-muted mt-1">
+                  {t("trade.dispute.contract")}
+                </p>
                 <p className="text-sm font-mono text-text-secondary truncate">
                   {contractId}
                 </p>
@@ -194,7 +202,7 @@ export function DisputeVerificationModal({
                       "
                     >
                       <CheckCircle className="w-4 h-4" />
-                      Accept Goods
+                      {t("trade.action.acceptGoods")}
                     </button>
                     <button
                       onClick={handleRaiseDispute}
@@ -208,14 +216,14 @@ export function DisputeVerificationModal({
                       "
                     >
                       <AlertTriangle className="w-4 h-4" />
-                      Raise Dispute
+                      {t("trade.action.raiseDispute")}
                     </button>
                   </div>
 
                   {!ipfsHash && (
                     <p className="text-xs text-text-muted text-center flex items-center justify-center gap-1">
                       <Upload className="w-3 h-3" />
-                      Upload video evidence before proceeding
+                      {t("trade.dispute.uploadHint")}
                     </p>
                   )}
                 </>
@@ -226,19 +234,19 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col gap-5">
                   <div className="bg-gold-muted border border-[rgba(212,168,83,0.3)] rounded-xl p-4 text-sm text-text-primary">
                     <p className="font-semibold mb-1 text-gold">
-                      Confirm Goods Acceptance
+                      {t("trade.dispute.confirmAcceptTitle")}
                     </p>
                     <p className="text-text-secondary">
-                      Signing this transaction will call{" "}
-                      <code className="font-mono text-gold">release()</code> on
-                      the innov8 escrow contract, releasing locked funds to the
-                      seller. This action is <strong>irreversible</strong>.
+                      {t("trade.dispute.confirmAcceptBefore")}{" "}
+                      <code className="font-mono text-gold">release()</code>{" "}
+                      {t("trade.dispute.confirmAcceptAfter")}{" "}
+                      <strong>{t("trade.dispute.irreversible")}</strong>.
                     </p>
                   </div>
                   {ipfsHash && (
                     <div className="text-xs text-text-muted bg-bg-elevated rounded-lg px-3 py-2 flex items-center gap-2">
                       <span className="truncate flex-1 font-mono">
-                        IPFS: {ipfsHash}
+                        {t("trade.dispute.ipfs", { hash: ipfsHash })}
                       </span>
                       <a
                         href={`https://gateway.pinata.cloud/ipfs/${ipfsHash}`}
@@ -255,14 +263,14 @@ export function DisputeVerificationModal({
                       onClick={() => setStep("upload")}
                       className="flex-1 py-3 rounded-xl text-sm font-semibold border border-border-default text-text-secondary hover:bg-bg-elevated transition-colors"
                     >
-                      Back
+                      {t("trade.dispute.back")}
                     </button>
                     <button
                       onClick={handleConfirmAccept}
                       disabled={isSubmitting}
                       className="flex-1 py-3 rounded-xl text-sm font-semibold bg-gold text-text-inverse hover:bg-gold-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
-                      Sign &amp; Release Funds
+                      {t("trade.action.signRelease")}
                     </button>
                   </div>
                 </div>
@@ -273,21 +281,20 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col gap-5">
                   <div className="bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.3)] rounded-xl p-4 text-sm text-text-primary">
                     <p className="font-semibold mb-1 text-status-danger">
-                      Confirm Dispute
+                      {t("trade.dispute.confirmDisputeTitle")}
                     </p>
                     <p className="text-text-secondary">
-                      Signing this transaction will call{" "}
+                      {t("trade.dispute.confirmDisputeBefore")}{" "}
                       <code className="font-mono text-status-danger">
                         raise_dispute()
                       </code>
-                      , routing the trade to a mediator. Funds remain locked
-                      until resolution.
+                      {t("trade.dispute.confirmDisputeAfter")}
                     </p>
                   </div>
                   {ipfsHash && (
                     <div className="text-xs text-text-muted bg-bg-elevated rounded-lg px-3 py-2 flex items-center gap-2">
                       <span className="truncate flex-1 font-mono">
-                        IPFS: {ipfsHash}
+                        {t("trade.dispute.ipfs", { hash: ipfsHash })}
                       </span>
                       <a
                         href={`https://gateway.pinata.cloud/ipfs/${ipfsHash}`}
@@ -304,14 +311,14 @@ export function DisputeVerificationModal({
                       onClick={() => setStep("upload")}
                       className="flex-1 py-3 rounded-xl text-sm font-semibold border border-border-default text-text-secondary hover:bg-bg-elevated transition-colors"
                     >
-                      Back
+                      {t("trade.dispute.back")}
                     </button>
                     <button
                       onClick={handleConfirmDispute}
                       disabled={isSubmitting}
                       className="flex-1 py-3 rounded-xl text-sm font-semibold bg-status-danger text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
                     >
-                      Sign &amp; Raise Dispute
+                      {t("trade.action.signRaiseDispute")}
                     </button>
                   </div>
                 </div>
@@ -322,7 +329,7 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col items-center gap-4 py-8">
                   <div className="w-10 h-10 border-2 border-gold border-t-transparent rounded-full animate-spin" />
                   <p className="text-text-secondary text-sm text-center">
-                    Waiting for Freighter wallet signature…
+                    {t("trade.dispute.signing")}
                   </p>
                 </div>
               )}
@@ -332,11 +339,10 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col items-center gap-4 py-6 text-center">
                   <CheckCircle className="w-12 h-12 text-emerald" />
                   <p className="text-lg font-semibold text-text-primary">
-                    Funds Released
+                    {t("trade.dispute.doneAcceptTitle")}
                   </p>
                   <p className="text-sm text-text-secondary">
-                    The escrow has been settled and funds released to the
-                    seller.
+                    {t("trade.dispute.doneAcceptBody")}
                   </p>
                   {txHash && (
                     <a
@@ -345,14 +351,15 @@ export function DisputeVerificationModal({
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 text-xs text-gold hover:text-gold-hover transition-colors"
                     >
-                      View transaction <ExternalLink className="w-3 h-3" />
+                      {t("trade.action.viewTransaction")}{" "}
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                   <button
                     onClick={onClose}
                     className="mt-2 px-6 py-2 rounded-xl bg-gold text-text-inverse text-sm font-semibold hover:bg-gold-hover transition-colors"
                   >
-                    Close
+                    {t("trade.dispute.close")}
                   </button>
                 </div>
               )}
@@ -362,11 +369,10 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col items-center gap-4 py-6 text-center">
                   <AlertTriangle className="w-12 h-12 text-status-warning" />
                   <p className="text-lg font-semibold text-text-primary">
-                    Dispute Raised
+                    {t("trade.dispute.doneDisputeTitle")}
                   </p>
                   <p className="text-sm text-text-secondary">
-                    A mediator has been alerted. Funds remain locked pending
-                    resolution.
+                    {t("trade.dispute.doneDisputeBody")}
                   </p>
                   {txHash && (
                     <a
@@ -375,14 +381,15 @@ export function DisputeVerificationModal({
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 text-xs text-gold hover:text-gold-hover transition-colors"
                     >
-                      View transaction <ExternalLink className="w-3 h-3" />
+                      {t("trade.action.viewTransaction")}{" "}
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                   <button
                     onClick={onClose}
                     className="mt-2 px-6 py-2 rounded-xl border border-border-default text-text-secondary text-sm font-semibold hover:bg-bg-elevated transition-colors"
                   >
-                    Close
+                    {t("trade.dispute.close")}
                   </button>
                 </div>
               )}
@@ -392,7 +399,7 @@ export function DisputeVerificationModal({
                 <div className="flex flex-col items-center gap-4 py-6 text-center">
                   <X className="w-12 h-12 text-status-danger" />
                   <p className="text-lg font-semibold text-text-primary">
-                    Transaction Failed
+                    {t("trade.dispute.errorTitle")}
                   </p>
                   {errorMsg && (
                     <p className="text-sm text-status-danger bg-[rgba(239,68,68,0.1)] rounded-lg px-4 py-2">
@@ -403,7 +410,7 @@ export function DisputeVerificationModal({
                     onClick={() => setStep("upload")}
                     className="mt-2 px-6 py-2 rounded-xl border border-border-default text-text-secondary text-sm font-semibold hover:bg-bg-elevated transition-colors"
                   >
-                    Try Again
+                    {t("trade.action.tryAgain")}
                   </button>
                 </div>
               )}

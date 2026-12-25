@@ -12,17 +12,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { TradeNote } from "@/types/trade";
+import { formatDateTime, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/hooks/useLocale";
 
 const MAX_CHARS = 500;
 
-function formatNoteDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function formatNoteDate(iso: string, locale: Locale): string {
+  return formatDateTime(iso, { locale });
 }
 
 function formatAuthor(address: string, name?: string): string {
@@ -37,6 +33,7 @@ interface TradeNotesPanelProps {
 }
 
 export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
+  const { t, locale } = useLocale();
   const [notes, setNotes] = useState<TradeNote[]>([]);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -72,11 +69,11 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
           ? err.message
           : err instanceof Error
             ? err.message
-            : "Failed to load notes";
+            : t("trade.notes.loadFailed");
       setLoadError(message);
       setLoadState("error");
     }
-  }, [token, tradeId]);
+  }, [token, tradeId, t]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -98,7 +95,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
     const optimisticNote: TradeNote = {
       id: optimisticId,
       tradeId,
-      authorAddress: "You",
+      authorAddress: t("trade.notes.you"),
       body: trimmed,
       createdAt: new Date().toISOString(),
     };
@@ -135,7 +132,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
           ? err.message
           : err instanceof Error
             ? err.message
-            : "Failed to post note";
+            : t("trade.notes.submitFailed");
       setSubmitError(message);
       setSubmitState("error");
 
@@ -158,14 +155,14 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
         id="trade-notes-heading"
         className="text-xs uppercase tracking-wide text-text-muted mb-4"
       >
-        Trade Notes
+        {t("trade.notes.title")}
       </h2>
 
       {/* ── Composer ────────────────────────────────────────────────────── */}
       {token && (
         <form onSubmit={(e) => void handleSubmit(e)} className="mb-5" noValidate>
           <label htmlFor="trade-note-body" className="sr-only">
-            Add a note (max {MAX_CHARS} characters)
+            {t("trade.notes.addLabel", { max: MAX_CHARS })}
           </label>
           <textarea
             id="trade-note-body"
@@ -177,7 +174,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
             }}
             rows={3}
             maxLength={MAX_CHARS + 1} // allow one over so the counter turns red
-            placeholder="Add a note…"
+            placeholder={t("trade.notes.placeholder")}
             aria-describedby="trade-note-char-count"
             disabled={submitState === "submitting"}
             className="w-full rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted resize-none focus:outline-none focus:ring-2 focus:ring-gold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -189,7 +186,9 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
               aria-live="polite"
               className={`text-xs ${overLimit ? "text-status-danger" : "text-text-muted"}`}
             >
-              {remaining < 0 ? `${Math.abs(remaining)} over limit` : `${remaining} remaining`}
+              {remaining < 0
+                ? t("trade.notes.overLimit", { count: Math.abs(remaining) })
+                : t("trade.notes.remaining", { count: remaining })}
             </p>
 
             <button
@@ -197,7 +196,9 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
               disabled={!body.trim() || overLimit || submitState === "submitting"}
               className="rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold text-text-inverse transition-colors hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitState === "submitting" ? "Posting…" : "Post"}
+              {submitState === "submitting"
+                ? t("trade.action.posting")
+                : t("trade.action.post")}
             </button>
           </div>
 
@@ -213,7 +214,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
       {loadState === "loading" && (
         <div
           aria-busy="true"
-          aria-label="Loading notes"
+          aria-label={t("trade.notes.loading")}
           className="flex flex-col gap-3"
           data-testid="notes-loading"
         >
@@ -237,7 +238,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
             onClick={() => void fetchNotes()}
             className="mt-2 text-xs underline text-text-secondary hover:text-text-primary"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
@@ -247,13 +248,13 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
           className="text-sm text-text-muted text-center py-6"
           data-testid="notes-empty"
         >
-          No notes yet. Be the first to add one.
+          {t("trade.notes.empty")}
         </p>
       )}
 
       {loadState === "idle" && notes.length > 0 && (
         <ol
-          aria-label="Trade notes list"
+          aria-label={t("trade.notes.list")}
           className="flex flex-col gap-3"
           data-testid="notes-list"
         >
@@ -271,7 +272,7 @@ export function TradeNotesPanel({ tradeId, token }: TradeNotesPanelProps) {
                   dateTime={note.createdAt}
                   className="text-xs text-text-muted whitespace-nowrap"
                 >
-                  {formatNoteDate(note.createdAt)}
+                  {formatNoteDate(note.createdAt, locale)}
                 </time>
               </div>
               <p className="text-sm text-text-primary whitespace-pre-wrap break-words">

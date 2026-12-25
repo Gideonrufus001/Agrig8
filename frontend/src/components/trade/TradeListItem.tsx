@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { Eye, ArrowDownToLine, ArrowUpFromLine, Link2, Check } from "lucide-react";
 import type { TradeStatus } from "@/types/trade";
+import { useLocale } from "@/hooks/useLocale";
+import { tradeStatusKey } from "@/lib/i18n/trade";
 
 export interface TradeListItemProps {
   tradeId: string;
@@ -42,7 +44,10 @@ export function TradeListItem({
   onDeposit,
   onWithdraw,
 }: TradeListItemProps) {
+  const { t } = useLocale();
   const statusStyle = STATUS_STYLES[status] ?? STATUS_STYLES["DRAFT"];
+  const statusKey = tradeStatusKey(status);
+  const statusLabel = statusKey ? t(statusKey) : status;
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = async () => {
@@ -72,7 +77,12 @@ export function TradeListItem({
       <button
         type="button"
         onClick={onView}
-        aria-label={`View trade ${tradeId} — ${commodity} ${amountCngn} cNGN, status ${status}`}
+        aria-label={t("trade.list.viewTradeAria", {
+          id: tradeId,
+          commodity,
+          amount: amountCngn,
+          status: statusLabel,
+        })}
         className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
       >
         <span className="flex min-w-0 flex-col gap-1">
@@ -104,7 +114,7 @@ export function TradeListItem({
           className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide ${statusStyle}`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-current" />
-          {status}
+          {statusLabel}
         </span>
       </button>
 
@@ -112,8 +122,12 @@ export function TradeListItem({
         <button
           onClick={handleCopyLink}
           type="button"
-          aria-label={copied ? `Link copied for trade ${tradeId}` : `Copy link to trade ${tradeId}`}
-          title={copied ? "Link copied!" : "Copy link"}
+          aria-label={
+            copied
+              ? t("trade.list.linkCopiedAria", { id: tradeId })
+              : t("trade.list.copyLinkAria", { id: tradeId })
+          }
+          title={copied ? t("trade.list.linkCopied") : t("trade.list.copyLink")}
           className="p-2 rounded-lg border border-border-default text-text-muted hover:border-border-hover hover:text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
         >
           {copied ? (
@@ -126,8 +140,8 @@ export function TradeListItem({
         <button
           onClick={onView}
           type="button"
-          aria-label={`View trade ${tradeId}`}
-          title="View trade"
+          aria-label={t("trade.list.viewTradeAriaShort", { id: tradeId })}
+          title={t("trade.list.viewTrade")}
           className="p-2 rounded-lg border border-border-default text-text-muted hover:border-border-hover hover:text-text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
         >
           <Eye aria-hidden="true" className="w-4 h-4" />
@@ -137,8 +151,8 @@ export function TradeListItem({
           <button
             onClick={onDeposit}
             type="button"
-            aria-label={`Deposit for trade ${tradeId}`}
-            title="Deposit"
+            aria-label={t("trade.list.depositAria", { id: tradeId })}
+            title={t("trade.list.deposit")}
             className="p-2 rounded-lg border border-border-default text-text-muted hover:border-emerald/40 hover:text-emerald transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
           >
             <ArrowDownToLine aria-hidden="true" className="w-4 h-4" />
@@ -149,8 +163,8 @@ export function TradeListItem({
           <button
             onClick={onWithdraw}
             type="button"
-            aria-label={`Withdraw for trade ${tradeId}`}
-            title="Withdraw"
+            aria-label={t("trade.list.withdrawAria", { id: tradeId })}
+            title={t("trade.list.withdraw")}
             className="p-2 rounded-lg border border-border-default text-text-muted hover:border-status-danger/40 hover:text-status-danger transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
           >
             <ArrowUpFromLine aria-hidden="true" className="w-4 h-4" />

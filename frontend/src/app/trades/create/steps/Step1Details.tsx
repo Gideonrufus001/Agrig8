@@ -2,14 +2,32 @@
 import { useState } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
 import { formatNaira, formatNumber } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n";
+import { useLocale } from "@/hooks/useLocale";
 import { useTrade } from "../TradeContext";
 import { validateStep1 } from "../validation";
 import { loadTemplates, type TradeTemplate } from "@/lib/tradeTemplates";
 
-const COMMODITIES = ["Maize", "Rice", "Sorghum", "Millet", "Cassava", "Yam", "Groundnut", "Soybean"];
-const UNITS = ["kg", "tonnes", "bags (50kg)", "bags (100kg)"];
+const COMMODITIES: { value: string; labelKey: MessageKey }[] = [
+  { value: "Maize", labelKey: "trade.create.commodities.maize" },
+  { value: "Rice", labelKey: "trade.create.commodities.rice" },
+  { value: "Sorghum", labelKey: "trade.create.commodities.sorghum" },
+  { value: "Millet", labelKey: "trade.create.commodities.millet" },
+  { value: "Cassava", labelKey: "trade.create.commodities.cassava" },
+  { value: "Yam", labelKey: "trade.create.commodities.yam" },
+  { value: "Groundnut", labelKey: "trade.create.commodities.groundnut" },
+  { value: "Soybean", labelKey: "trade.create.commodities.soybean" },
+];
+
+const UNITS: { value: string; labelKey: MessageKey }[] = [
+  { value: "kg", labelKey: "trade.create.units.kg" },
+  { value: "tonnes", labelKey: "trade.create.units.tonnes" },
+  { value: "bags (50kg)", labelKey: "trade.create.units.bags50" },
+  { value: "bags (100kg)", labelKey: "trade.create.units.bags100" },
+];
 
 function TemplatePicker() {
+  const { t } = useLocale();
   const { loadTemplate } = useTrade();
   const [templates] = useState<TradeTemplate[]>(() => loadTemplates());
   const [selected, setSelected] = useState("");
@@ -29,7 +47,7 @@ function TemplatePicker() {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor="template-picker" className="text-sm text-text-secondary">
-        Start from template
+        {t("trade.create.template.start")}
       </label>
       <select
         id="template-picker"
@@ -38,21 +56,22 @@ function TemplatePicker() {
         onChange={handleChange}
         className="bg-bg-input border border-border-default rounded-md px-4 py-3 text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
       >
-        <option value="">Use a template...</option>
-        {templates.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
+        <option value="">{t("trade.create.template.placeholder")}</option>
+        {templates.map((template) => (
+          <option key={template.id} value={template.id}>
+            {template.name}
           </option>
         ))}
       </select>
       <p className="text-xs text-text-muted mt-0.5">
-        Selecting a template prefills the form — you can edit any field.
+        {t("trade.create.template.helper")}
       </p>
     </div>
   );
 }
 
 export default function Step1Details() {
+  const { t } = useLocale();
   const { data, update, setStep } = useTrade();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -103,7 +122,9 @@ export default function Step1Details() {
       <TemplatePicker />
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="commodity" className="text-sm text-text-secondary">Commodity</label>
+        <label htmlFor="commodity" className="text-sm text-text-secondary">
+          {t("trade.create.step1.commodity")}
+        </label>
         <select
           id="commodity"
           value={data.commodity}
@@ -113,9 +134,11 @@ export default function Step1Details() {
           onBlur={() => handleBlur("commodity")}
           className="bg-bg-input border border-border-default rounded-md px-4 py-3 text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
         >
-          <option value="">Select commodity</option>
-          {COMMODITIES.map((c) => (
-            <option key={c} value={c}>{c}</option>
+          <option value="">{t("trade.create.step1.selectCommodity")}</option>
+          {COMMODITIES.map((commodity) => (
+            <option key={commodity.value} value={commodity.value}>
+              {t(commodity.labelKey)}
+            </option>
           ))}
         </select>
         {errors.commodity && touched.commodity && (
@@ -127,12 +150,14 @@ export default function Step1Details() {
 
       <div className="flex gap-4">
         <div className="flex flex-col gap-1 flex-1">
-          <label htmlFor="quantity" className="text-sm text-text-secondary">Quantity</label>
+          <label htmlFor="quantity" className="text-sm text-text-secondary">
+            {t("trade.create.step1.quantity")}
+          </label>
           <input
             id="quantity"
             type="number"
             min="0"
-            placeholder="e.g. 500"
+            placeholder={t("trade.create.step1.quantityPlaceholder")}
             value={data.quantity}
             aria-invalid={Boolean(errors.quantity && touched.quantity)}
             aria-describedby={errors.quantity && touched.quantity ? "quantity-error" : undefined}
@@ -147,15 +172,19 @@ export default function Step1Details() {
           )}
         </div>
         <div className="flex flex-col gap-1 w-36">
-          <label htmlFor="unit" className="text-sm text-text-secondary">Unit</label>
+          <label htmlFor="unit" className="text-sm text-text-secondary">
+            {t("trade.create.step1.unit")}
+          </label>
           <select
             id="unit"
             value={data.unit}
             onChange={(e) => update({ unit: e.target.value })}
             className="bg-bg-input border border-border-default rounded-md px-4 py-3 text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
           >
-            {UNITS.map((u) => (
-              <option key={u} value={u}>{u}</option>
+            {UNITS.map((unit) => (
+              <option key={unit.value} value={unit.value}>
+                {t(unit.labelKey)}
+              </option>
             ))}
           </select>
         </div>
@@ -164,13 +193,15 @@ export default function Step1Details() {
       <div className="flex gap-4">
         <div className="flex flex-col gap-1 flex-1">
           <label htmlFor="price-per-unit" className="text-sm text-text-secondary">
-            Price per unit ({data.currency || "NGN"})
+            {t("trade.create.step1.pricePerUnit", {
+              currency: data.currency || "NGN",
+            })}
           </label>
           <input
             id="price-per-unit"
             type="number"
             min="0"
-            placeholder="e.g. 450"
+            placeholder={t("trade.create.step1.pricePlaceholder")}
             value={data.pricePerUnit}
             aria-invalid={Boolean(errors.pricePerUnit && touched.pricePerUnit)}
             aria-describedby={errors.pricePerUnit && touched.pricePerUnit ? "price-per-unit-error" : undefined}
@@ -185,7 +216,9 @@ export default function Step1Details() {
           )}
         </div>
         <div className="flex flex-col gap-1 w-28">
-          <label htmlFor="currency" className="text-sm text-text-secondary">Currency</label>
+          <label htmlFor="currency" className="text-sm text-text-secondary">
+            {t("trade.create.step1.currency")}
+          </label>
           <select
             id="currency"
             value={data.currency}
@@ -199,22 +232,26 @@ export default function Step1Details() {
       </div>
 
       {/* Total preview */}
-      <div 
+      <div
         className="flex items-center justify-between rounded-lg bg-bg-elevated px-4 py-3 border border-border-default"
         role="status"
         aria-live="polite"
-        aria-label="Estimated total trade value"
+        aria-label={t("trade.create.step1.estimatedTotalAria")}
       >
-        <span className="text-sm text-text-secondary">Estimated Total</span>
+        <span className="text-sm text-text-secondary">
+          {t("trade.create.step1.estimatedTotal")}
+        </span>
         <span className="text-gold font-semibold">{totalDisplay}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="seller-address" className="text-sm text-text-secondary">Seller Stellar Address</label>
+        <label htmlFor="seller-address" className="text-sm text-text-secondary">
+          {t("trade.create.step1.sellerAddress")}
+        </label>
         <input
           id="seller-address"
           type="text"
-          placeholder="G..."
+          placeholder={t("trade.create.step1.addressPlaceholder")}
           value={data.sellerAddress}
           aria-invalid={Boolean(errors.sellerAddress && touched.sellerAddress)}
           aria-describedby={errors.sellerAddress && touched.sellerAddress ? "seller-address-error" : undefined}
@@ -230,11 +267,13 @@ export default function Step1Details() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="buyer-address" className="text-sm text-text-secondary">Buyer Stellar Address</label>
+        <label htmlFor="buyer-address" className="text-sm text-text-secondary">
+          {t("trade.create.step1.buyerAddress")}
+        </label>
         <input
           id="buyer-address"
           type="text"
-          placeholder="G..."
+          placeholder={t("trade.create.step1.addressPlaceholder")}
           value={data.buyerAddress}
           aria-invalid={Boolean(errors.buyerAddress && touched.buyerAddress)}
           aria-describedby={errors.buyerAddress && touched.buyerAddress ? "buyer-address-error" : undefined}
@@ -254,7 +293,7 @@ export default function Step1Details() {
         onClick={handleContinue}
         className="mt-2 h-12 rounded-full bg-gradient-gold-cta text-text-inverse font-semibold transition-opacity disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
       >
-        Continue to Negotiation
+        {t("trade.action.continueToNegotiation")}
       </button>
     </div>
   );

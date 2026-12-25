@@ -2,8 +2,11 @@
 import { useState } from "react";
 import { useTrade } from "../TradeContext";
 import { validateStep2 } from "../validation";
+import { useLocale } from "@/hooks/useLocale";
+import { formatNumber } from "@/lib/i18n";
 
 export default function Step2Negotiation() {
+  const { t } = useLocale();
   const { data, update, setStep } = useTrade();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -19,8 +22,16 @@ export default function Step2Negotiation() {
       ? parseFloat(data.quantity) * parseFloat(data.pricePerUnit)
       : 0;
 
-  const buyerLoss = totalValue ? ((data.buyerRatio / 100) * totalValue).toLocaleString("en-NG") : "—";
-  const sellerLoss = totalValue ? ((data.sellerRatio / 100) * totalValue).toLocaleString("en-NG") : "—";
+  const buyerLoss = totalValue
+    ? formatNumber((data.buyerRatio / 100) * totalValue, {
+        maximumFractionDigits: 2,
+      })
+    : "—";
+  const sellerLoss = totalValue
+    ? formatNumber((data.sellerRatio / 100) * totalValue, {
+        maximumFractionDigits: 2,
+      })
+    : "—";
 
   const handleBlur = (field: string) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -56,7 +67,9 @@ export default function Step2Negotiation() {
     <div className="flex flex-col gap-6">
       {/* Loss ratio */}
       <fieldset className="flex flex-col gap-3 border-0 p-0">
-        <legend className="text-sm font-semibold text-text-secondary mb-1">Loss Ratio (Buyer / Seller)</legend>
+        <legend className="text-sm font-semibold text-text-secondary mb-1">
+          {t("trade.create.step2.lossRatio")}
+        </legend>
         
         <div className="flex items-center justify-between mb-2">
           <span className="text-gold font-semibold text-sm">
@@ -64,7 +77,12 @@ export default function Step2Negotiation() {
           </span>
         </div>
 
-        <label htmlFor="buyerRatio" className="sr-only">Adjust buyer loss ratio: currently {data.buyerRatio} percent, seller loss {data.sellerRatio} percent</label>
+        <label htmlFor="buyerRatio" className="sr-only">
+          {t("trade.create.step2.lossRatioAria", {
+            buyer: data.buyerRatio,
+            seller: data.sellerRatio,
+          })}
+        </label>
         <input
           id="buyerRatio"
           type="range"
@@ -74,11 +92,14 @@ export default function Step2Negotiation() {
           value={data.buyerRatio}
           aria-invalid={Boolean(errors.sum && touched.buyerRatio)}
           aria-describedby={errors.sum && touched.buyerRatio ? "loss-ratio-error" : undefined}
-          aria-label="Buyer loss ratio"
+          aria-label={t("trade.create.step2.buyerLossRatioAria")}
           aria-valuenow={data.buyerRatio}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuetext={`Buyer absorbs ${data.buyerRatio} percent, Seller absorbs ${data.sellerRatio} percent`}
+          aria-valuetext={t("trade.create.step2.lossRatioValueAria", {
+            buyer: data.buyerRatio,
+            seller: data.sellerRatio,
+          })}
           onChange={(e) => handleBuyerRatio(parseInt(e.target.value))}
           className="w-full accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
         />
@@ -87,10 +108,12 @@ export default function Step2Negotiation() {
           <div 
             className="rounded-lg bg-bg-elevated border border-border-default px-4 py-3"
             role="status"
-            aria-label="Buyer loss amount"
+            aria-label={t("trade.create.step2.buyerLossAria")}
             aria-live="polite"
           >
-            <p className="text-xs text-text-muted mb-1">Buyer absorbs</p>
+            <p className="text-xs text-text-muted mb-1">
+              {t("trade.create.step2.buyerAbsorbs")}
+            </p>
             <p className="text-text-primary font-semibold">{data.buyerRatio}%</p>
             {totalValue > 0 && (
               <p className="text-xs text-text-secondary mt-1">{data.currency} {buyerLoss}</p>
@@ -99,10 +122,12 @@ export default function Step2Negotiation() {
           <div 
             className="rounded-lg bg-bg-elevated border border-border-default px-4 py-3"
             role="status"
-            aria-label="Seller loss amount"
+            aria-label={t("trade.create.step2.sellerLossAria")}
             aria-live="polite"
           >
-            <p className="text-xs text-text-muted mb-1">Seller absorbs</p>
+            <p className="text-xs text-text-muted mb-1">
+              {t("trade.create.step2.sellerAbsorbs")}
+            </p>
             <p className="text-text-primary font-semibold">{data.sellerRatio}%</p>
             {totalValue > 0 && (
               <p className="text-xs text-text-secondary mt-1">{data.currency} {sellerLoss}</p>
@@ -118,7 +143,9 @@ export default function Step2Negotiation() {
 
       {/* Delivery window */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="deliveryDays" className="text-sm text-text-secondary">Delivery Window (days)</label>
+        <label htmlFor="deliveryDays" className="text-sm text-text-secondary">
+          {t("trade.create.step2.deliveryWindow")}
+        </label>
         <input
           id="deliveryDays"
           type="number"
@@ -145,11 +172,13 @@ export default function Step2Negotiation() {
 
       {/* Notes */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="tradeNotes" className="text-sm text-text-secondary">Additional Terms / Notes</label>
+        <label htmlFor="tradeNotes" className="text-sm text-text-secondary">
+          {t("trade.create.step2.notes")}
+        </label>
         <textarea
           id="tradeNotes"
           rows={3}
-          placeholder="e.g. Goods must be bagged and sealed. Driver must present manifest."
+          placeholder={t("trade.create.step2.notesPlaceholder")}
           value={data.notes}
           onChange={(e) => update({ notes: e.target.value })}
           className="bg-bg-input border border-border-default rounded-md px-4 py-3 text-text-primary text-sm resize-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
@@ -158,24 +187,23 @@ export default function Step2Negotiation() {
 
       {/* Info callout */}
       <div className="rounded-lg bg-emerald-muted border border-emerald/20 px-4 py-3 text-sm text-emerald" role="complementary">
-        Funds will be locked as cNGN via Stellar Path Payment from your NGN balance.
-        The 1% platform fee is deducted on settlement.
+        {t("trade.create.step2.info")}
       </div>
 
       <div className="flex gap-3">
         <button
           onClick={() => setStep(1)}
           className="flex-1 h-12 rounded-full border border-border-default text-text-secondary hover:border-border-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
-          aria-label="Go back to Step 1: Trade Details"
+          aria-label={t("trade.create.step2.backAria")}
         >
-          Back
+          {t("common.back")}
         </button>
         <button
           onClick={handleReview}
           className="flex-1 h-12 rounded-full bg-gradient-gold-cta text-text-inverse font-semibold disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
-          aria-label="Continue to Step 3: Review Trade"
+          aria-label={t("trade.create.step2.reviewAria")}
         >
-          Review Trade
+          {t("trade.action.reviewTrade")}
         </button>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { formatCngnAmount, formatNaira, formatNumber, formatAmount } from "@/lib/i18n";
 import { type CurrencyCode } from "@/lib/currencies";
+import { useLocale } from "@/hooks/useLocale";
 
 interface TradeAmountRowProps {
   amountCngn: string | number;
@@ -28,9 +29,11 @@ export function TradeAmountRow({
   amountLocal,
   currencyLocal = "NGN",
   displayCurrency = "NGN",
-  label = "Total Trade Value",
+  label,
   highlighted = false,
 }: TradeAmountRowProps) {
+  const { t } = useLocale();
+  const resolvedLabel = label ?? t("trade.amount.totalTradeValue");
   // Format the primary amount using the display currency
   const formattedAmount =
     displayCurrency === "NGN"
@@ -40,7 +43,7 @@ export function TradeAmountRow({
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-border-default bg-elevated p-4">
       <div className="min-w-0">
-        <p className="text-xs text-text-muted mb-1">{label}</p>
+        <p className="text-xs text-text-muted mb-1">{resolvedLabel}</p>
         <div className="flex items-end gap-2 flex-wrap">
           <p
             className={`font-mono text-3xl font-bold ${
@@ -70,7 +73,9 @@ export function TradeAmountRow({
         >
           <path d="M2 5h9M11 3l2 2-2 2M14 11H5M5 9l-2 2 2 2" />
         </svg>
-        <span className="whitespace-nowrap">Stellar Path Payment</span>
+        <span className="whitespace-nowrap">
+          {t("trade.amount.pathPayment")}
+        </span>
       </div>
     </div>
   );

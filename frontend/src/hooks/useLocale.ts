@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { t as translate, type MessageKey } from "@/lib/i18n";
 
 const STORAGE_KEY = "innov8:locale";
 
@@ -21,6 +22,8 @@ export interface UseLocaleResult {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   supportedLocales: readonly Locale[];
+  /** Translate a catalog key for the active locale. */
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
 }
 
 export function useLocale(): UseLocaleResult {
@@ -40,5 +43,11 @@ export function useLocale(): UseLocaleResult {
     }
   }, []);
 
-  return { locale, setLocale, supportedLocales: SUPPORTED_LOCALES };
+  const t = useCallback(
+    (key: MessageKey, params?: Record<string, string | number>) =>
+      translate(key, { locale, params }),
+    [locale],
+  );
+
+  return { locale, setLocale, supportedLocales: SUPPORTED_LOCALES, t };
 }

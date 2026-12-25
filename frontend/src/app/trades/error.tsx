@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { generateCorrelationId, resolveCorrelationId } from "@/lib/correlationId";
 import { reportBoundaryError } from "@/lib/errorReporter";
 import { ErrorBoundaryFallbackPage } from "@/components/ui/ErrorBoundaryFallbackPage";
+import { useLocale } from "@/hooks/useLocale";
 
 interface TradesErrorProps {
   error: Error & { digest?: string };
@@ -19,6 +20,7 @@ interface TradesErrorProps {
 }
 
 export default function TradesError({ error, reset }: TradesErrorProps) {
+  const { t } = useLocale();
   const correlationId = resolveCorrelationId(
     error,
     error.digest ?? generateCorrelationId(),
@@ -43,7 +45,7 @@ export default function TradesError({ error, reset }: TradesErrorProps) {
       errorMessage={
         process.env.NODE_ENV !== "production" ? error.message : undefined
       }
-      backLabel="Back to trades"
+      backLabel={t("trade.page.backToTrades")}
       backHref="/trades"
     />
   );

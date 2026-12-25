@@ -13,6 +13,8 @@ import { useWallet } from "@/hooks/useWallet";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { signTransaction } from "@stellar/freighter-api";
+import { t } from "@/lib/i18n";
+import { tradeStatusKey } from "@/lib/i18n/trade";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -173,7 +175,10 @@ describe("Trade Detail — trade status display", () => {
         refetch: jest.fn(),
       });
       render(<TradeDetailPage />);
-      expect(screen.getByText(status)).toBeInTheDocument();
+      const key = tradeStatusKey(status);
+      expect(
+        screen.getAllByText(key ? t(key) : status).length,
+      ).toBeGreaterThan(0);
     }
   );
 });

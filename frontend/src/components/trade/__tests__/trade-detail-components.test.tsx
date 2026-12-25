@@ -10,6 +10,8 @@ import { TransactionTimeline } from "../TransactionTimeline";
 import { ContractInfo } from "../ContractInfo";
 import { ActionBar } from "../ActionBar";
 import type { TradeDetail, TradeStatus } from "@/types/trade";
+import { t } from "@/lib/i18n";
+import { tradeStatusKey } from "@/lib/i18n/trade";
 
 jest.mock("next/link", () => {
   function MockNextLink({
@@ -105,7 +107,8 @@ describe("trade detail component coverage", () => {
     const statuses: TradeStatus[] = ["IN TRANSIT", "PENDING", "SETTLED", "DISPUTED", "DRAFT"];
     statuses.forEach((status) => {
       const { unmount } = render(<TradeHeader trade={{ ...baseTrade, status }} />);
-      expect(screen.getByText(status)).toBeInTheDocument();
+      const key = tradeStatusKey(status);
+      expect(screen.getByText(key ? t(key) : status)).toBeInTheDocument();
       unmount();
     });
   });

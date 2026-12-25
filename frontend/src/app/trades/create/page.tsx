@@ -7,22 +7,30 @@ import Step3Review from "./steps/Step3Review";
 import StepCsvImport from "./steps/StepCsvImport";
 import Link from "next/link";
 import { RoleGuide } from "@/components/trade/RoleGuide";
+import { useLocale } from "@/hooks/useLocale";
+import type { MessageKey } from "@/lib/i18n";
 
-const STEPS = [
-  { index: 1, label: "Details" },
-  { index: 2, label: "Negotiation" },
-  { index: 3, label: "Review" },
+const STEPS: { index: number; labelKey: MessageKey }[] = [
+  { index: 1, labelKey: "trade.create.steps.details" },
+  { index: 2, labelKey: "trade.create.steps.negotiation" },
+  { index: 3, labelKey: "trade.create.steps.review" },
 ];
 
 function StepIndicator() {
   const { step } = useTrade();
+  const { t } = useLocale();
+  const currentLabelKey = STEPS[step - 1]?.labelKey;
   return (
     <div 
       className="flex items-center gap-0 mb-8" 
       role="doc-pagebreak"
-      aria-label={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]?.label}`}
+      aria-label={t("trade.create.stepAria", {
+        step,
+        total: STEPS.length,
+        label: currentLabelKey ? t(currentLabelKey) : "",
+      })}
     >
-      {STEPS.map(({ index, label }, i) => (
+      {STEPS.map(({ index, labelKey }, i) => (
         <div key={index} className="flex items-center flex-1 last:flex-none">
           <div className="flex flex-col items-center gap-1">
             <div
@@ -44,7 +52,7 @@ function StepIndicator() {
               )}
             </div>
             <span className={`text-xs ${step >= index ? "text-text-secondary" : "text-text-muted"}`}>
-              {label}
+              {t(labelKey)}
             </span>
           </div>
           {i < STEPS.length - 1 && (
@@ -58,6 +66,7 @@ function StepIndicator() {
 
 function CreateTradeInner() {
   const { step } = useTrade();
+  const { t } = useLocale();
   const formRef = useRef<HTMLDivElement>(null);
 
   // Focus management: Move focus to the form content when step changes
@@ -88,7 +97,7 @@ function CreateTradeInner() {
         href="#main-form" 
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:bg-gold focus:text-text-inverse focus:px-3 focus:py-2 focus:rounded"
       >
-        Skip to form content
+        {t("trade.create.skipToForm")}
       </a>
 
       <div className="w-full max-w-lg">
@@ -97,15 +106,17 @@ function CreateTradeInner() {
             href="/" 
             className="text-text-muted text-sm hover:text-text-secondary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:rounded"
           >
-            ← Back
+            {t("trade.create.back")}
           </Link>
         </div>
 
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-text-primary">Create Trade</h1>
+            <h1 className="text-2xl font-bold text-text-primary">
+              {t("trade.create.title")}
+            </h1>
             <p className="text-text-secondary text-sm mt-1">
-              Lock agricultural commodity value into cNGN escrow via NGN Path Payment
+              {t("trade.create.subtitle")}
             </p>
           </div>
           {!showCsvImport && !bulkResult && (
@@ -113,15 +124,17 @@ function CreateTradeInner() {
               onClick={() => setShowCsvImport(true)}
               className="text-xs text-gold hover:underline whitespace-nowrap mt-1"
             >
-              Bulk CSV import
+              {t("trade.action.bulkCsvImport")}
             </button>
           )}
         </div>
 
         {bulkResult && (
           <div className="mb-4 p-4 bg-status-success/10 border border-status-success/30 rounded-lg text-sm text-status-success" data-testid="bulk-result">
-            {bulkResult.submitted} trade{bulkResult.submitted !== 1 ? "s" : ""} submitted successfully.{" "}
-            <button className="underline" onClick={() => setBulkResult(null)}>Create more</button>
+            {t("trade.create.submitted", { count: bulkResult.submitted })}{" "}
+            <button className="underline" onClick={() => setBulkResult(null)}>
+              {t("trade.action.createMore")}
+            </button>
           </div>
         )}
 
@@ -130,7 +143,7 @@ function CreateTradeInner() {
           className="bg-bg-card rounded-xl border border-border-default p-6 shadow-card"
           ref={formRef}
           role="region"
-          aria-label="Trade creation form"
+          aria-label={t("trade.create.formAria")}
         >
           {showCsvImport ? (
             <StepCsvImport
@@ -143,19 +156,25 @@ function CreateTradeInner() {
               <StepIndicator />
               {step === 1 && (
                 <>
-                  <h2 className="sr-only" tabIndex={-1}>Step 1: Trade Details</h2>
+                  <h2 className="sr-only" tabIndex={-1}>
+                    {t("trade.create.step1Heading")}
+                  </h2>
                   <Step1Details />
                 </>
               )}
               {step === 2 && (
                 <>
-                  <h2 className="sr-only" tabIndex={-1}>Step 2: Negotiation Terms</h2>
+                  <h2 className="sr-only" tabIndex={-1}>
+                    {t("trade.create.step2Heading")}
+                  </h2>
                   <Step2Negotiation />
                 </>
               )}
               {step === 3 && (
                 <>
-                  <h2 className="sr-only" tabIndex={-1}>Step 3: Review and Confirm</h2>
+                  <h2 className="sr-only" tabIndex={-1}>
+                    {t("trade.create.step3Heading")}
+                  </h2>
                   <Step3Review />
                 </>
               )}

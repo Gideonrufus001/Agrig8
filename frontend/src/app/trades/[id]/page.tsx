@@ -11,16 +11,9 @@ import { api, ApiError } from "@/lib/api";
 import { apiConfig } from "@/lib/api";
 import { TxSummaryModal, type TxSummaryItem } from "@/components/ui/TxSummaryModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
-
-function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { useLocale } from "@/hooks/useLocale";
+import { formatDateTime, type MessageKey } from "@/lib/i18n";
+import { tradeStatusKey } from "@/lib/i18n/trade";
 
 function formatAddress(address: string) {
   if (address.length <= 12) return address;
@@ -46,6 +39,7 @@ function InfoCard({
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useLocale();
   const colors: Record<string, string> = {
     FUNDED: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
     PENDING: "bg-amber-500/15 text-amber-400 border-amber-500/30",
@@ -54,9 +48,10 @@ function StatusBadge({ status }: { status: string }) {
     CANCELLED: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
   };
   const cls = colors[status.toUpperCase()] ?? "bg-zinc-500/15 text-zinc-400 border-zinc-500/30";
+  const key = tradeStatusKey(status);
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${cls}`}>
-      {status}
+      {key ? t(key) : status}
     </span>
   );
 }
@@ -81,6 +76,7 @@ function deriveRole(
  * not from raw XDR decoding, so they are always readable.
  */
 function buildSummaryItems(
+  translate: (key: MessageKey, params?: Record<string, string | number>) => string,
   actionLabel: string,
   trade: {
     tradeId: string;
@@ -92,18 +88,25 @@ function buildSummaryItems(
   role: UserRole,
 ): TxSummaryItem[] {
   const items: TxSummaryItem[] = [
-    { label: "Action", value: actionLabel },
-    { label: "Trade ID", value: trade.tradeId },
-    { label: "Amount", value: `${trade.amountCngn} cNGN` },
+    { label: translate("trade.detail.summaryAction"), value: actionLabel },
+    { label: translate("trade.detail.summaryTradeId"), value: trade.tradeId },
+    {
+      label: translate("trade.detail.summaryAmount"),
+      value: `${trade.amountCngn} cNGN`,
+    },
   ];
 
   if (role === "buyer") {
-    items.push({ label: "Seller", value: trade.sellerAddress });
+    items.push({ label: translate("trade.detail.summarySeller"), value: trade.sellerAddress });
   } else if (role === "seller") {
-    items.push({ label: "Buyer", value: trade.buyerAddress });
+    items.push({ label: translate("trade.detail.summaryBuyer"), value: trade.buyerAddress });
   }
 
-  items.push({ label: "Current status", value: trade.status });
+  const statusKey = tradeStatusKey(trade.status);
+  items.push({
+    label: translate("trade.detail.summaryStatus"),
+    value: statusKey ? translate(statusKey) : trade.status,
+  });
 
   return items;
 }
@@ -117,6 +120,7 @@ interface PendingAction {
 }
 
 export default function TradeDetailPage() {
+  const { t } = useLocale();
   const params = useParams<{ id: string }>();
   const tradeId = params?.id ?? "UNKNOWN";
 
@@ -141,6 +145,9 @@ export default function TradeDetailPage() {
     : "observer";
 
   const status = (trade?.status ?? "").toUpperCase();
+  const statusKey = tradeStatusKey(status);
+  const statusLabel = statusKey ? t(statusKey) : status;
+  const roleLabel = t(`trade.role.${role}` as MessageKey);
 
   /**
    * Phase 1: call the API to get the unsigned XDR, then show the summary modal.
@@ -158,7 +165,7 @@ export default function TradeDetailPage() {
 
     try {
       const { unsignedXdr } = await apiCall();
-      const summaryItems = buildSummaryItems(label, trade, role);
+      const summaryItems = buildSummaryItems(t, label, trade, role);
       // Stash the XDR; the modal will be opened via pendingAction state.
       setPendingAction({ label, unsignedXdr, summaryItems });
     } catch (err) {
@@ -167,7 +174,7 @@ export default function TradeDetailPage() {
           ? err.message
           : err instanceof Error
             ? err.message
-            : `${label} failed`;
+            : t("trade.detail.actionFailed", { label });
       setActionError(message);
     } finally {
       setActionLoading(false);
@@ -191,10 +198,13 @@ export default function TradeDetailPage() {
       });
 
       if ("error" in result && result.error) {
-        throw new Error((result.error as { message?: string }).message ?? "Signing failed");
+        throw new Error(
+          (result.error as { message?: string }).message ??
+            t("trade.detail.signingFailed"),
+        );
       }
 
-      setActionSuccess(`${label} signed successfully. Submit the transaction to Stellar to finalize.`);
+      setActionSuccess(t("trade.detail.actionSuccess", { label }));
       void refetch();
     } catch (err) {
       const message =
@@ -202,7 +212,7 @@ export default function TradeDetailPage() {
           ? err.message
           : err instanceof Error
             ? err.message
-            : `${label} failed`;
+            : t("trade.detail.actionFailed", { label });
       setActionError(message);
     } finally {
       setActionLoading(false);
@@ -211,7 +221,9 @@ export default function TradeDetailPage() {
   }
 
   function handleDeposit() {
-    void runAction("Deposit Funds", () => api.trades.deposit(token!, tradeId));
+    void runAction(t("trade.action.depositFunds"), () =>
+      api.trades.deposit(token!, tradeId),
+    );
   }
 
   function handleConfirmDelivery() {
@@ -230,15 +242,19 @@ export default function TradeDetailPage() {
   function executeDestructiveAction() {
     setDestructiveIntent(null);
     if (destructiveIntent === "confirm-delivery") {
-      void runAction("Confirm Delivery", () => api.trades.confirmDelivery(token!, tradeId));
+      void runAction(t("trade.action.confirmDelivery"), () =>
+        api.trades.confirmDelivery(token!, tradeId),
+      );
     } else if (destructiveIntent === "release-funds") {
-      void runAction("Release Funds", () => api.trades.releaseFunds(token!, tradeId));
+      void runAction(t("trade.action.releaseFunds"), () =>
+        api.trades.releaseFunds(token!, tradeId),
+      );
     } else if (destructiveIntent === "initiate-dispute") {
       if (!disputeReason || disputeReason.length < 10) {
-        setActionError("Dispute reason must be at least 10 characters.");
+        setActionError(t("trade.detail.disputeReasonTooShort"));
         return;
       }
-      void runAction("Initiate Dispute", () =>
+      void runAction(t("trade.action.initiateDispute"), () =>
         api.trades.initiateDispute(token!, tradeId, disputeReason, "other"),
       );
     }
@@ -250,9 +266,9 @@ export default function TradeDetailPage() {
       <ConfirmActionModal
         open={destructiveIntent === "confirm-delivery"}
         onOpenChange={(open) => { if (!open) setDestructiveIntent(null); }}
-        title="Confirm Delivery"
-        message="Confirming delivery signals that you have received the goods. This triggers the release pipeline and cannot be undone."
-        confirmLabel="Yes, Confirm Delivery"
+        title={t("trade.detail.confirmDeliveryTitle")}
+        message={t("trade.detail.confirmDeliveryMessage")}
+        confirmLabel={t("trade.detail.confirmDeliveryConfirm")}
         variant="warning"
         onConfirm={executeDestructiveAction}
         loading={actionLoading}
@@ -262,9 +278,9 @@ export default function TradeDetailPage() {
       <ConfirmActionModal
         open={destructiveIntent === "release-funds"}
         onOpenChange={(open) => { if (!open) setDestructiveIntent(null); }}
-        title="Release Funds"
-        message="Releasing funds will transfer the escrowed amount to the seller. This action is irreversible."
-        confirmLabel="Release Funds"
+        title={t("trade.detail.releaseTitle")}
+        message={t("trade.detail.releaseMessage")}
+        confirmLabel={t("trade.action.releaseFunds")}
         variant="danger"
         onConfirm={executeDestructiveAction}
         loading={actionLoading}
@@ -274,21 +290,21 @@ export default function TradeDetailPage() {
       <ConfirmActionModal
         open={destructiveIntent === "initiate-dispute"}
         onOpenChange={(open) => { if (!open) setDestructiveIntent(null); }}
-        title="Initiate Dispute"
+        title={t("trade.detail.initiateDisputeTitle")}
         message={
           <div className="flex flex-col gap-3">
-            <p>Initiating a dispute will freeze this trade and notify a mediator. Please provide a reason.</p>
+            <p>{t("trade.detail.initiateDisputeMessage")}</p>
             <textarea
               className="w-full rounded-md border border-border-default bg-bg-card px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-gold"
               rows={3}
-              placeholder="Describe the issue (min 10 characters)…"
+              placeholder={t("trade.detail.disputeReasonPlaceholder")}
               value={disputeReason}
               onChange={(e) => setDisputeReason(e.target.value)}
-              aria-label="Dispute reason"
+              aria-label={t("trade.detail.disputeReasonAria")}
             />
           </div>
         }
-        confirmLabel="Initiate Dispute"
+        confirmLabel={t("trade.action.initiateDispute")}
         variant="danger"
         onConfirm={executeDestructiveAction}
         loading={actionLoading}
@@ -307,12 +323,14 @@ export default function TradeDetailPage() {
       />
 
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold text-text-primary">Trade Details</h1>
+        <h1 className="text-2xl font-semibold text-text-primary">
+          {t("trade.detail.title")}
+        </h1>
         <Link
           href="/trades"
           className="px-3 py-1.5 rounded-md border border-border-default hover:border-border-hover text-text-secondary hover:text-text-primary transition-colors"
         >
-          Back to Trades
+          {t("trade.detail.backToTrades")}
         </Link>
       </div>
 
@@ -333,7 +351,7 @@ export default function TradeDetailPage() {
             onClick={() => void refetch()}
             className="mt-2 text-xs underline text-text-secondary hover:text-text-primary"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
@@ -345,15 +363,27 @@ export default function TradeDetailPage() {
           <div className="rounded-lg border border-border-default bg-bg-card p-5">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-wide text-text-muted">Trade ID</p>
+                <p className="text-xs uppercase tracking-wide text-text-muted">
+                  {t("trade.detail.tradeId")}
+                </p>
                 <p className="mt-2 text-xl font-semibold text-text-primary font-mono">{trade.tradeId}</p>
-                <p className="mt-2 text-xs text-text-muted">Created: {formatDate(trade.createdAt)}</p>
-                <p className="mt-1 text-xs text-text-muted">Updated: {formatDate(trade.updatedAt)}</p>
+                <p className="mt-2 text-xs text-text-muted">
+                  {t("trade.detail.created", {
+                    date: formatDateTime(trade.createdAt),
+                  })}
+                </p>
+                <p className="mt-1 text-xs text-text-muted">
+                  {t("trade.detail.updated", {
+                    date: formatDateTime(trade.updatedAt),
+                  })}
+                </p>
               </div>
               <div className="flex flex-col items-start sm:items-end gap-2">
                 <StatusBadge status={trade.status} />
                 {role !== "observer" && (
-                  <span className="text-xs text-text-muted capitalize">Your role: {role}</span>
+                  <span className="text-xs text-text-muted capitalize">
+                    {t("trade.role.yourRole", { role: roleLabel })}
+                  </span>
                 )}
               </div>
             </div>
@@ -362,7 +392,9 @@ export default function TradeDetailPage() {
           {/* Wallet balance */}
           {isAuthenticated && balance !== null && (
             <div className="rounded-lg border border-border-default bg-bg-card p-4 flex items-center justify-between">
-              <p className="text-xs uppercase tracking-wide text-text-muted">Wallet Balance</p>
+              <p className="text-xs uppercase tracking-wide text-text-muted">
+                {t("trade.detail.walletBalance")}
+              </p>
               <p className="text-sm font-semibold text-text-primary">
                 {balance} {asset}
               </p>
@@ -371,36 +403,54 @@ export default function TradeDetailPage() {
 
           {/* On-chain + off-chain status panel */}
           <div className="rounded-lg border border-border-default bg-bg-card p-5 space-y-3">
-            <p className="text-xs uppercase tracking-wide text-text-muted mb-3">Contract State</p>
+            <p className="text-xs uppercase tracking-wide text-text-muted mb-3">
+              {t("trade.detail.contractState")}
+            </p>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-text-muted">Off-chain (Prisma):</span>{" "}
-                <span className="font-medium text-text-primary capitalize">{trade.status.toLowerCase()}</span>
+                <span className="text-text-muted">
+                  {t("trade.detail.offChain")}
+                </span>{" "}
+                <span className="font-medium text-text-primary capitalize">{statusLabel}</span>
               </div>
               <div>
-                <span className="text-text-muted">On-chain (Soroban):</span>{" "}
-                <span className="font-medium text-text-primary capitalize">{trade.status.toLowerCase()}</span>
+                <span className="text-text-muted">
+                  {t("trade.detail.onChain")}
+                </span>{" "}
+                <span className="font-medium text-text-primary capitalize">{statusLabel}</span>
               </div>
             </div>
           </div>
 
           {/* Financial summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <InfoCard title="Amount" value={`${trade.amountCngn} cNGN`} helper="Total trade value" />
-            <InfoCard title="Buyer" value={formatAddress(trade.buyerAddress)} helper="Buyer wallet address" />
-            <InfoCard title="Seller" value={formatAddress(trade.sellerAddress)} helper="Seller wallet address" />
+            <InfoCard
+              title={t("trade.detail.amount")}
+              value={`${trade.amountCngn} cNGN`}
+              helper={t("trade.detail.totalTradeValue")}
+            />
+            <InfoCard
+              title={t("trade.detail.buyer")}
+              value={formatAddress(trade.buyerAddress)}
+              helper={t("trade.detail.buyerWalletHelper")}
+            />
+            <InfoCard
+              title={t("trade.detail.seller")}
+              value={formatAddress(trade.sellerAddress)}
+              helper={t("trade.detail.sellerWalletHelper")}
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <InfoCard
-              title="Buyer Loss Ratio"
+              title={t("trade.detail.buyerLossRatio")}
               value={`${(trade.buyerLossBps / 100).toFixed(2)}%`}
-              helper="Buyer's share of loss"
+              helper={t("trade.detail.buyerLossHelper")}
             />
             <InfoCard
-              title="Seller Loss Ratio"
+              title={t("trade.detail.sellerLossRatio")}
               value={`${(trade.sellerLossBps / 100).toFixed(2)}%`}
-              helper="Seller's share of loss"
+              helper={t("trade.detail.sellerLossHelper")}
             />
           </div>
 
@@ -419,7 +469,9 @@ export default function TradeDetailPage() {
           {/* Role-based action buttons */}
           {isAuthenticated && (
             <div className="rounded-lg border border-border-default bg-bg-card p-5">
-              <p className="text-xs uppercase tracking-wide text-text-muted mb-4">Actions</p>
+              <p className="text-xs uppercase tracking-wide text-text-muted mb-4">
+                {t("trade.detail.actions")}
+              </p>
               <div className="flex flex-wrap gap-3">
                 {role === "buyer" && status === "PENDING" && (
                   <button
@@ -428,7 +480,9 @@ export default function TradeDetailPage() {
                     data-testid="action-deposit"
                     className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-text-inverse transition-colors hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {actionLoading ? "Processing…" : "Deposit Funds"}
+                    {actionLoading
+                      ? t("trade.action.processing")
+                      : t("trade.action.depositFunds")}
                   </button>
                 )}
 
@@ -439,7 +493,9 @@ export default function TradeDetailPage() {
                     data-testid="action-confirm-delivery"
                     className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-text-inverse transition-colors hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {actionLoading ? "Processing…" : "Confirm Delivery"}
+                    {actionLoading
+                      ? t("trade.action.processing")
+                      : t("trade.action.confirmDelivery")}
                   </button>
                 )}
 
@@ -450,7 +506,9 @@ export default function TradeDetailPage() {
                     data-testid="action-release-funds"
                     className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-text-inverse transition-colors hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {actionLoading ? "Processing…" : "Release Funds"}
+                    {actionLoading
+                      ? t("trade.action.processing")
+                      : t("trade.action.releaseFunds")}
                   </button>
                 )}
 
@@ -461,26 +519,30 @@ export default function TradeDetailPage() {
                     data-testid="action-dispute"
                     className="rounded-lg border border-red-500/50 px-4 py-2 text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Initiate Dispute
+                    {t("trade.action.initiateDispute")}
                   </button>
                 )}
 
                 {role === "mediator" && status === "DISPUTED" && (
                   <p className="text-sm text-text-secondary">
-                    Mediation controls are available in the{" "}
+                    {t("trade.detail.mediatorHint")}{" "}
                     <Link href="/mediator/disputes" className="underline text-gold hover:text-gold-hover">
-                      Mediator Panel
+                      {t("trade.detail.mediatorPanel")}
                     </Link>
                     .
                   </p>
                 )}
 
                 {role === "observer" && (
-                  <p className="text-sm text-text-muted">No actions available — you are not a party to this trade.</p>
+                  <p className="text-sm text-text-muted">
+                    {t("trade.detail.observerHint")}
+                  </p>
                 )}
 
                 {(status === "SETTLED" || status === "CANCELLED") && (
-                  <p className="text-sm text-text-muted">This trade is {status.toLowerCase()} and no further actions are available.</p>
+                  <p className="text-sm text-text-muted">
+                    {t("trade.detail.settledHint", { status: statusLabel })}
+                  </p>
                 )}
               </div>
             </div>
@@ -491,7 +553,7 @@ export default function TradeDetailPage() {
       {/* Not found */}
       {!loading && !error && !trade && (
         <div className="rounded-lg border border-border-default bg-bg-card dark:bg-surface-1 p-8 text-center">
-          <p className="text-text-muted">Trade not found</p>
+          <p className="text-text-muted">{t("trade.detail.notFound")}</p>
         </div>
       )}
     </div>
